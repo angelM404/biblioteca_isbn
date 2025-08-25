@@ -1,0 +1,30 @@
+package biblioteca_escolar;
+
+public class Testes {
+
+    public static void main(String[] args) {
+        System.out.println("Executando testes de cadastro de livros");
+
+        // Testes de cadastro com ISBNs válidos
+        biblioteca.cadastrarLivro("Dom Quixote", "Miguel de Cervantes", "978-85-7833-025-1", 1);
+        biblioteca.cadastrarLivro("O Pequeno Príncipe", "Antoine de Saint-Exupéry", "0-7475-3269-9", 2);
+        
+        System.out.println("\n Tentando cadastrar livros com erros");
+
+        // Testes de validação (irão falhar e exibir mensagens de erro)
+        biblioteca.cadastrarLivro("Livro Inválido 1", "Autor Teste", "978-85-7833-025-2", 1); // ISBN-13 com dígito verificador errado
+        biblioteca.cadastrarLivro("Livro Inválido 2", "Autor Teste", "0-7475-3269-0", 1); // ISBN-10 com dígito verificador errado
+        biblioteca.cadastrarLivro("Livro Inválido 3", "Autor Teste", "978857833025", 1); // ISBN-13 com menos de 13 dígitos
+        biblioteca.cadastrarLivro("Livro Inválido 4", "Autor Teste", "987-85-7833-025-1", 1); // Não começa com 978 ou 979
+        biblioteca.cadastrarLivro("Livro Inválido 5", "Autor Teste", "12345", 1); // Tamanho inválido
+        biblioteca.cadastrarLivro("Livro sem autor", "", "978-85-9508-456-7", 1); // Autor vazio
+
+        System.out.println("\n Resultados dos testes");
+        biblioteca.listarLivros();
+        
+        System.out.println("\n Teste de empréstimo e listagem");
+        // Empresta o primeiro livro cadastrado (Dom Quixote)
+        biblioteca.emprestarLivro(0, "João");
+        biblioteca.listarEmprestimos();
+    }
+}

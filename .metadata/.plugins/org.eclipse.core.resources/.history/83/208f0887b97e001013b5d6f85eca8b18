@@ -1,0 +1,131 @@
+package biblioteca_escolar;
+
+import java.util.ArrayList;
+import java.util.Scanner;
+import java.time.LocalDate;
+
+class Livro {
+	String titulo;
+	String autor;
+
+	Livro(String titulo, String autor) {
+		this.titulo = titulo;
+		this.autor = autor;
+	}
+}
+
+// Classe para representar os usuários (Alunos e Professores)
+class Usuario {
+    String nome;
+    String tipo; // "aluno" ou "professor"
+    
+    Usuario(String nome, String tipo) {
+        this.nome = nome;
+        this.tipo = tipo;
+    }
+}
+
+class Emprestimo {
+	int indiceLivro;
+	Usuario usuario; // Alterado para armazenar o objeto Usuario
+    LocalDate dataEmprestimo;
+    LocalDate dataDevolucaoPrevista;
+
+	Emprestimo(int indiceLivro, Usuario usuario, LocalDate dataEmprestimo, LocalDate dataDevolucaoPrevista) {
+		this.indiceLivro = indiceLivro;
+		this.usuario = usuario;
+        this.dataEmprestimo = dataEmprestimo;
+        this.dataDevolucaoPrevista = dataDevolucaoPrevista;
+	}
+}
+
+public class biblioteca {
+	static ArrayList<Livro> livros = new ArrayList<>();
+    static ArrayList<Usuario> usuarios = new ArrayList<>();
+	static ArrayList<Emprestimo> emprestimos = new ArrayList<>();
+
+	public static void cadastrarLivro(String titulo, String autor) {
+		livros.add(new Livro(titulo, autor));
+		System.out.println("Livro cadastrado com sucesso!");
+	}
+    
+    public static void cadastrarUsuario(String nome, String tipo) {
+        usuarios.add(new Usuario(nome, tipo));
+        System.out.println("Usuário " + nome + " (" + tipo + ") cadastrado com sucesso!");
+    }
+
+	public static void listarLivros() {
+		System.out.println("\n--- Lista de livros disponíveis ---");
+		for (int i = 0; i < livros.size(); i++) {
+			System.out.println(i + " - " + livros.get(i).titulo + " | Autor: " + livros.get(i).autor);
+		}
+	}
+
+	public static void emprestarLivro(int indiceLivro, String nomeUsuario) {
+        // Encontra o usuário pelo nome
+        Usuario usuario = null;
+        for (Usuario u : usuarios) {
+            if (u.nome.equals(nomeUsuario)) {
+                usuario = u;
+                break;
+            }
+        }
+
+        if (usuario == null) {
+            System.out.println("Erro: Usuário " + nomeUsuario + " não encontrado.");
+            return;
+        }
+
+		// Verificação de duplicidade (mesmo aluno não pode pegar o mesmo livro duas vezes)
+		for (Emprestimo e : emprestimos) {
+			if (e.indiceLivro == indiceLivro && e.usuario.nome.equals(nomeUsuario)) {
+				System.out.println("Erro: O usuário " + nomeUsuario + " já possui um empréstimo ativo deste livro.");
+				return;
+			}
+		}
+
+        // Define o prazo de acordo com o tipo do usuário
+        LocalDate dataEmprestimo = LocalDate.now();
+        LocalDate dataDevolucaoPrevista;
+        
+        if (usuario.tipo.equals("professor")) {
+            dataDevolucaoPrevista = dataEmprestimo.plusDays(15);
+        } else { // Padrão para "aluno"
+            dataDevolucaoPrevista = dataEmprestimo.plusDays(7);
+        }
+
+        emprestimos.add(new Emprestimo(indiceLivro, usuario, dataEmprestimo, dataDevolucaoPrevista));
+        System.out.println("Livro \"" + livros.get(indiceLivro).titulo + "\" emprestado para " + usuario.nome + ".");
+        System.out.println("Data de devolução prevista: " + dataDevolucaoPrevista);
+	}
+
+	public static void listarEmprestimos() {
+		System.out.println("\n--- Empréstimos realizados ---");
+		for (Emprestimo e : emprestimos) {
+			System.out.println("Livro: " + livros.get(e.indiceLivro).titulo +
+                             " | Usuário: " + e.usuario.nome + " (" + e.usuario.tipo + ")" +
+                             " | Data de Empréstimo: " + e.dataEmprestimo +
+                             " | Devolução Prevista: " + e.dataDevolucaoPrevista);
+		}
+	}
+
+	public static void main(String[] args) {
+		Scanner sc = new Scanner(System.in);
+
+		// Cadastros iniciais
+		cadastrarLivro("Dom Quixote", "Miguel de Cervantes");
+		cadastrarLivro("O Pequeno Príncipe", "Antoine de Saint-Exupéry");
+        
+        cadastrarUsuario("João", "aluno");
+        cadastrarUsuario("Maria", "professor");
+        
+        // Teste dos empréstimos com prazos diferenciados
+        listarLivros();
+        emprestarLivro(0, "João"); // Empréstimo para aluno (7 dias)
+        emprestarLivro(1, "Maria"); // Empréstimo para professor (15 dias)
+
+        listarEmprestimos();
+		
+		sc.close();
+	}
+}

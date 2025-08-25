@@ -1,0 +1,62 @@
+package biblioteca_escolar;
+
+public class validator {
+
+    public boolean isValidIsbn(String isbn) {
+        //Remove traços e espaços
+        isbn = isbn.replaceAll("[\\s-]+", "");
+
+        if (isbn.length() == 10) {
+            return isValidIsbn10(isbn);
+        } else if (isbn.length() == 13) {
+            return isValidIsbn13(isbn);
+        }
+
+        return false;
+    }
+
+    private boolean isValidIsbn10(String isbn) {
+        //Verifica se os 9 primeiros caracteres são dígitos e o último é um dígito ou 'X'
+        if (!isbn.substring(0, 9).matches("\\d+")) {
+            return false;
+        }
+        
+        char lastChar = isbn.charAt(9);
+        if (!(Character.isDigit(lastChar) || lastChar == 'X')) {
+            return false;
+        }
+        
+        int sum = 0;
+        for (int i = 0; i < 9; i++) {
+            int digit = Character.getNumericValue(isbn.charAt(i));
+            sum += (10 - i) * digit;
+        }
+
+        int lastDigit = (lastChar == 'X') ? 10 : Character.getNumericValue(lastChar);
+        sum += lastDigit * 1;
+
+        return (sum % 11 == 0);
+    }
+
+    private boolean isValidIsbn13(String isbn) {
+        //Verifica se todos os 13 caracteres são dígitos
+        if (!isbn.matches("\\d+")) {
+            return false;
+        }
+
+        int sum = 0;
+        for (int i = 0; i < 12; i++) {
+            int digit = Character.getNumericValue(isbn.charAt(i));
+            if ((i + 1) % 2 == 1) {
+                sum += digit * 1;
+            } else {
+                sum += digit * 3;
+            }
+        }
+
+        int lastDigit = Character.getNumericValue(isbn.charAt(12));
+        int checkDigit = (10 - (sum % 10)) % 10;
+        
+        return (lastDigit == checkDigit);
+    }
+}

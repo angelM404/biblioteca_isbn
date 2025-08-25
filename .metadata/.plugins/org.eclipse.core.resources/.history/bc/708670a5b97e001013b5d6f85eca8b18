@@ -1,0 +1,159 @@
+package biblioteca_escolar;
+
+import java.util.ArrayList;
+import java.util.Scanner;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+class Livro {
+    String titulo;
+    String autor;
+
+    Livro(String titulo, String autor) {
+        this.titulo = titulo;
+        this.autor = autor;
+    }
+}
+
+class Usuario {
+    String nome;
+    String tipo; // "aluno" ou "professor"
+    
+    Usuario(String nome, String tipo) {
+        this.nome = nome;
+        this.tipo = tipo;
+    }
+}
+
+class Emprestimo {
+    int indiceLivro;
+    Usuario usuario;
+    LocalDate dataEmprestimo;
+    LocalDate dataDevolucaoPrevista;
+
+    Emprestimo(int indiceLivro, Usuario usuario, LocalDate dataEmprestimo, LocalDate dataDevolucaoPrevista) {
+        this.indiceLivro = indiceLivro;
+        this.usuario = usuario;
+        this.dataEmprestimo = dataEmprestimo;
+        this.dataDevolucaoPrevista = dataDevolucaoPrevista;
+    }
+}
+
+public class biblioteca {
+    static ArrayList<Livro> livros = new ArrayList<>();
+    static ArrayList<Usuario> usuarios = new ArrayList<>();
+    static ArrayList<Emprestimo> emprestimos = new ArrayList<>();
+    
+    // Valor da multa por dia de atraso
+    static final double MULTA_DIARIA = 2.00;
+
+    public static void cadastrarLivro(String titulo, String autor) {
+        livros.add(new Livro(titulo, autor));
+        System.out.println("Livro cadastrado com sucesso!");
+    }
+    
+    public static void cadastrarUsuario(String nome, String tipo) {
+        usuarios.add(new Usuario(nome, tipo));
+        System.out.println("Usuário " + nome + " (" + tipo + ") cadastrado com sucesso!");
+    }
+
+    public static void listarLivros() {
+        System.out.println("\n--- Lista de livros disponíveis ---");
+        for (int i = 0; i < livros.size(); i++) {
+            System.out.println(i + " - " + livros.get(i).titulo + " | Autor: " + livros.get(i).autor);
+        }
+    }
+
+    public static void emprestarLivro(int indiceLivro, String nomeUsuario) {
+        Usuario usuario = null;
+        for (Usuario u : usuarios) {
+            if (u.nome.equals(nomeUsuario)) {
+                usuario = u;
+                break;
+            }
+        }
+
+        if (usuario == null) {
+            System.out.println("Erro: Usuário " + nomeUsuario + " não encontrado.");
+            return;
+        }
+
+        for (Emprestimo e : emprestimos) {
+            if (e.indiceLivro == indiceLivro && e.usuario.nome.equals(nomeUsuario)) {
+                System.out.println("Erro: O usuário " + nomeUsuario + " já possui um empréstimo ativo deste livro.");
+                return;
+            }
+        }
+
+        LocalDate dataEmprestimo = LocalDate.now();
+        LocalDate dataDevolucaoPrevista;
+        
+        if (usuario.tipo.equals("professor")) {
+            dataDevolucaoPrevista = dataEmprestimo.plusDays(15);
+        } else { // Padrão para "aluno"
+            dataDevolucaoPrevista = dataEmprestimo.plusDays(7);
+        }
+
+        emprestimos.add(new Emprestimo(indiceLivro, usuario, dataEmprestimo, dataDevolucaoPrevista));
+        System.out.println("Livro \"" + livros.get(indiceLivro).titulo + "\" emprestado para " + usuario.nome + ".");
+        System.out.println("Data de devolução prevista: " + dataDevolucaoPrevista);
+    }
+    
+    // Método para calcular a multa
+    public static double calcularMulta(Emprestimo emprestimo) {
+        LocalDate hoje = LocalDate.now();
+        
+        // Verifica se o empréstimo está atrasado
+        if (hoje.isAfter(emprestimo.dataDevolucaoPrevista)) {
+            // Calcula o número de dias de atraso
+            long diasAtraso = ChronoUnit.DAYS.between(emprestimo.dataDevolucaoPrevista, hoje);
+            return diasAtraso * MULTA_DIARIA;
+        }
+        
+        // Sem multa se não houver atraso
+        return 0.0;
+    }
+
+    public static void listarEmprestimos() {
+        System.out.println("\n--- Empréstimos realizados ---");
+        for (Emprestimo e : emprestimos) {
+            double multa = calcularMulta(e);
+            
+            System.out.print("Livro: " + livros.get(e.indiceLivro).titulo +
+                             " | Usuário: " + e.usuario.nome + " (" + e.usuario.tipo + ")" +
+                             " | Devolução Prevista: " + e.dataDevolucaoPrevista);
+            
+            if (multa > 0) {
+                System.out.printf(" | MULTA: R$ %.2f (%.0f dia(s) de atraso)\n", multa, multa / MULTA_DIARIA);
+            } else {
+                System.out.println(" | Status: Dentro do prazo");
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        // Cadastros iniciais
+        cadastrarLivro("Dom Quixote", "Miguel de Cervantes");
+        cadastrarLivro("O Pequeno Príncipe", "Antoine de Saint-Exupéry");
+        
+        cadastrarUsuario("João", "aluno");
+        cadastrarUsuario("Maria", "professor");
+        
+        // Teste dos empréstimos com prazos diferenciados
+        emprestarLivro(0, "João");
+        emprestarLivro(1, "Maria");
+        
+        // Para simular um atraso, vamos avançar o tempo
+        // Por exemplo, 10 dias no futuro para o empréstimo do João
+        // A data de devolução do João era (hoje + 7 dias)
+        // A data de devolução da Maria era (hoje + 15 dias)
+        System.out.println("\n--- Simulando 10 dias no futuro ---");
+        emprestimos.get(0).dataDevolucaoPrevista = emprestimos.get(0).dataDevolucaoPrevista.minusDays(10);
+        
+        listarEmprestimos();
+        
+        sc.close();
+    }
+}

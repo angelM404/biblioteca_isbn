@@ -1,0 +1,273 @@
+package biblioteca_escolar;
+
+import java.util.ArrayList;
+import java.util.Scanner;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+class Livro {
+    String titulo;
+    String autor;
+    String isbn;
+    String edicao;
+
+    Livro(String titulo, String autor, String isbn, String edicao) {
+        this.titulo = titulo;
+        this.autor = autor;
+        this.isbn = isbn;
+        this.edicao = edicao;
+    }
+}
+
+class Usuario {
+    String nome;
+    String tipo;
+    
+    Usuario(String nome, String tipo) {
+        this.nome = nome;
+        this.tipo = tipo;
+    }
+}
+
+class Emprestimo {
+    int indiceLivro;
+    Usuario usuario;
+    LocalDate dataEmprestimo;
+    LocalDate dataDevolucaoPrevista;
+
+    Emprestimo(int indiceLivro, Usuario usuario, LocalDate dataEmprestimo, LocalDate dataDevolucaoPrevista) {
+        this.indiceLivro = indiceLivro;
+        this.usuario = usuario;
+        this.dataEmprestimo = dataEmprestimo;
+        this.dataDevolucaoPrevista = dataDevolucaoPrevista;
+    }
+}
+
+public class biblioteca {
+    static ArrayList<Livro> livros = new ArrayList<>();
+    static ArrayList<Usuario> usuarios = new ArrayList<>();
+    static ArrayList<Emprestimo> emprestimos = new ArrayList<>();
+    
+    static final double MULTA_DIARIA = 2.00;
+
+    public static void cadastrarLivro(String titulo, String autor, String isbn, String edicao) {
+        livros.add(new Livro(titulo, autor, isbn, edicao));
+        System.out.println("Livro cadastrado com sucesso!");
+    }
+    
+    public static void cadastrarUsuario(String nome, String tipo) {
+        usuarios.add(new Usuario(nome, tipo));
+        System.out.println("Usuário " + nome + " (" + tipo + ") cadastrado com sucesso!");
+    }
+
+    public static void listarLivros() {
+        System.out.println("\n--- Lista de livros disponíveis ---");
+        if (livros.isEmpty()) {
+            System.out.println("Nenhum livro cadastrado.");
+            return;
+        }
+        for (int i = 0; i < livros.size(); i++) {
+            Livro livro = livros.get(i);
+            System.out.println(i + " - " + livro.titulo + " | Autor: " + livro.autor +
+                               " | ISBN: " + livro.isbn + " | Edição: " + livro.edicao);
+        }
+    }
+
+    public static void emprestarLivro(int indiceLivro, String nomeUsuario) {
+        Usuario usuario = null;
+        for (Usuario u : usuarios) {
+            if (u.nome.equals(nomeUsuario)) {
+                usuario = u;
+                break;
+            }
+        }
+
+        if (usuario == null) {
+            System.out.println("Erro: Usuário " + nomeUsuario + " não encontrado.");
+            return;
+        }
+
+        if (indiceLivro < 0 || indiceLivro >= livros.size()) {
+             System.out.println("Erro: Índice de livro inválido.");
+             return;
+        }
+
+        for (Emprestimo e : emprestimos) {
+            if (e.indiceLivro == indiceLivro && e.usuario.nome.equals(nomeUsuario)) {
+                System.out.println("Erro: O usuário " + nomeUsuario + " já possui um empréstimo ativo deste livro.");
+                return;
+            }
+        }
+
+        LocalDate dataEmprestimo = LocalDate.now();
+        LocalDate dataDevolucaoPrevista;
+        
+        if (usuario.tipo.equals("professor")) {
+            dataDevolucaoPrevista = dataEmprestimo.plusDays(15);
+        } else {
+            dataDevolucaoPrevista = dataEmprestimo.plusDays(7);
+        }
+
+        emprestimos.add(new Emprestimo(indiceLivro, usuario, dataEmprestimo, dataDevolucaoPrevista));
+        System.out.println("Livro \"" + livros.get(indiceLivro).titulo + "\" emprestado para " + usuario.nome + ".");
+        System.out.println("Data de devolução prevista: " + dataDevolucaoPrevista);
+    }
+    
+    public static double calcularMulta(Emprestimo emprestimo) {
+        LocalDate hoje = LocalDate.now();
+        
+        if (hoje.isAfter(emprestimo.dataDevolucaoPrevista)) {
+            long diasAtraso = ChronoUnit.DAYS.between(emprestimo.dataDevolucaoPrevista, hoje);
+            return diasAtraso * MULTA_DIARIA;
+        }
+        
+        return 0.0;
+    }
+
+    public static void listarEmprestimos() {
+        System.out.println("\n--- Empréstimos realizados ---");
+        if (emprestimos.isEmpty()) {
+            System.out.println("Nenhum empréstimo realizado.");
+            return;
+        }
+        for (Emprestimo e : emprestimos) {
+            double multa = calcularMulta(e);
+            
+            System.out.print("Livro: " + livros.get(e.indiceLivro).titulo +
+                             " | Usuário: " + e.usuario.nome + " (" + e.usuario.tipo + ")" +
+                             " | Devolução Prevista: " + e.dataDevolucaoPrevista);
+            
+            if (multa > 0) {
+                System.out.printf(" | MULTA: R$ %.2f (%.0f dia(s) de atraso)\n", multa, multa / MULTA_DIARIA);
+            } else {
+                System.out.println(" | Status: Dentro do prazo");
+            }
+        }
+    }
+
+    // --- Nova lógica de validação do ISBN ---
+    
+    public static boolean isValidISBN(String isbn) {
+        // Remove hífens e espaços para a validação
+        String cleanedIsbn = isbn.replaceAll("[\\s-]+", "");
+
+        if (cleanedIsbn.length() == 10) {
+            return isValidISBN10(cleanedIsbn);
+        } else if (cleanedIsbn.length() == 13) {
+            return isValidISBN13(cleanedIsbn);
+        }
+        return false;
+    }
+
+    private static boolean isValidISBN10(String isbn) {
+        if (!isbn.matches("\\d{9}[\\dxX]")) {
+            return false;
+        }
+        int sum = 0;
+        for (int i = 0; i < 9; i++) {
+            sum += (isbn.charAt(i) - '0') * (10 - i);
+        }
+        char lastChar = isbn.charAt(9);
+        int lastDigit = (lastChar == 'X' || lastChar == 'x') ? 10 : (lastChar - '0');
+        sum += lastDigit;
+
+        return sum % 11 == 0;
+    }
+
+    private static boolean isValidISBN13(String isbn) {
+        if (!isbn.matches("\\d{13}")) {
+            return false;
+        }
+        int sum = 0;
+        for (int i = 0; i < 12; i++) {
+            int digit = isbn.charAt(i) - '0';
+            if (i % 2 == 0) {
+                sum += digit;
+            } else {
+                sum += digit * 3;
+            }
+        }
+        int checkDigit = 10 - (sum % 10);
+        if (checkDigit == 10) {
+            checkDigit = 0;
+        }
+        return (isbn.charAt(12) - '0') == checkDigit;
+    }
+    
+    // Método de menu atualizado
+    public static void menuCadastrarLivro(Scanner sc) {
+        System.out.println("\n--- Cadastro de Novo Livro ---");
+        System.out.print("Título: ");
+        String titulo = sc.nextLine();
+        System.out.print("Autor: ");
+        String autor = sc.nextLine();
+        
+        String isbn;
+        do {
+            System.out.print("ISBN (10 ou 13 dígitos): ");
+            isbn = sc.nextLine();
+            if (!isValidISBN(isbn)) {
+                System.out.println("Erro: O ISBN informado não é válido. Tente novamente.");
+            }
+        } while (!isValidISBN(isbn));
+        
+        System.out.print("Edição: ");
+        String edicao = sc.nextLine();
+        
+        cadastrarLivro(titulo, autor, isbn, edicao);
+    }
+    
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int opcao;
+
+        cadastrarUsuario("João", "aluno");
+        cadastrarUsuario("Maria", "professor");
+
+        do {
+            System.out.println("\n===== Menu da Biblioteca =====");
+            System.out.println("1. Cadastrar Livro");
+            System.out.println("2. Listar Livros");
+            System.out.println("3. Emprestar Livro");
+            System.out.println("4. Listar Empréstimos");
+            System.out.println("5. Sair");
+            System.out.print("Escolha uma opção: ");
+            
+            try {
+                opcao = Integer.parseInt(sc.nextLine());
+            } catch (NumberFormatException e) {
+                opcao = -1;
+            }
+
+            switch (opcao) {
+                case 1:
+                    menuCadastrarLivro(sc);
+                    break;
+                case 2:
+                    listarLivros();
+                    break;
+                case 3:
+                    System.out.print("Digite o índice do livro a ser emprestado: ");
+                    try {
+                        int indiceLivro = Integer.parseInt(sc.nextLine());
+                        System.out.print("Digite o nome do usuário: ");
+                        String nomeUsuario = sc.nextLine();
+                        emprestarLivro(indiceLivro, nomeUsuario);
+                    } catch (NumberFormatException | IndexOutOfBoundsException e) {
+                        System.out.println("Erro: Entrada inválida. Verifique o índice do livro.");
+                    }
+                    break;
+                case 4:
+                    listarEmprestimos();
+                    break;
+                case 5:
+                    System.out.println("Encerrando o sistema...");
+                    break;
+                default:
+                    System.out.println("Opção inválida. Tente novamente.");
+            }
+        } while (opcao != 5);
+
+        sc.close();
+    }
+}

@@ -1,0 +1,86 @@
+package biblioteca_escolar;
+
+import java.util.ArrayList;
+import java.util.Scanner;
+
+class Livro {
+	String titulo;
+	String autor;
+
+	Livro(String titulo, String autor) {
+		this.titulo = titulo;
+		this.autor = autor;
+	}
+}
+
+class Emprestimo {
+	int indiceLivro;
+	String aluno;
+
+	Emprestimo(int indiceLivro, String aluno) {
+		this.indiceLivro = indiceLivro;
+		this.aluno = aluno;
+	}
+}
+
+public class biblioteca {
+	static ArrayList<Livro> livros = new ArrayList<>();
+	static ArrayList<Emprestimo> emprestimos = new ArrayList<>();
+
+	public static void cadastrarLivro(String titulo, String autor) {
+		livros.add(new Livro(titulo, autor));
+		System.out.println("Livro cadastrado com sucesso!");
+	}
+
+	public static void listarLivros() {
+		System.out.println("Lista de livros disponíveis:");
+		for (int i = 0; i < livros.size(); i++) {
+			System.out.println(i + " - " + livros.get(i).titulo + " | Autor: " + livros.get(i).autor);
+		}
+	}
+
+	public static void emprestarLivro(int indiceLivro, String aluno) {
+		// Verificação de duplicidade
+		for (Emprestimo e : emprestimos) {
+			if (e.indiceLivro == indiceLivro && e.aluno.equals(aluno)) {
+				System.out.println("Erro: O aluno " + aluno + " já possui um empréstimo ativo deste livro.");
+				return; // Sai do método se a condição for verdadeira
+			}
+		}
+
+		emprestimos.add(new Emprestimo(indiceLivro, aluno));
+		System.out.println("Livro \"" + livros.get(indiceLivro).titulo + "\" emprestado para " + aluno);
+	}
+
+	public static void listarEmprestimos() {
+		System.out.println("Empréstimos realizados:");
+		for (Emprestimo e : emprestimos) {
+			System.out.println("Aluno: " + e.aluno + " | Livro: " + livros.get(e.indiceLivro).titulo);
+		}
+	}
+
+	public static void main(String[] args) {
+		Scanner sc = new Scanner(System.in);
+		// Teste inicial
+		cadastrarLivro("Dom Quixote", "Miguel de Cervantes");
+		cadastrarLivro("O Pequeno Príncipe", "Antoine de Saint-Exupéry");
+		
+		System.out.println("\n--- Cenário 1: Primeiro empréstimo ---");
+		listarLivros();
+		emprestarLivro(0, "João");
+		
+		System.out.println("\n--- Cenário 2: Tentativa de emprestar o mesmo livro para o mesmo aluno ---");
+		emprestarLivro(0, "João"); // Esta chamada vai falhar
+		
+		System.out.println("\n--- Cenário 3: Empréstimo de um livro diferente para o mesmo aluno ---");
+		emprestarLivro(1, "João"); // Esta chamada vai ter sucesso
+		
+		System.out.println("\n--- Cenário 4: Empréstimo do mesmo livro para um aluno diferente ---");
+		emprestarLivro(0, "Maria"); // Esta chamada vai ter sucesso
+
+		System.out.println("\n--- Empréstimos finais ---");
+		listarEmprestimos();
+		
+		sc.close();
+	}
+}

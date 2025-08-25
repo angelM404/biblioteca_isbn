@@ -1,0 +1,176 @@
+package biblioteca_escolar;
+
+import java.util.ArrayList;
+import java.util.Scanner;
+
+class Livro {
+    String titulo;
+    String autor;
+    String isbn;
+    int edicao;
+
+    Livro(String titulo, String autor, String isbn, int edicao) {
+        this.titulo = titulo;
+        this.autor = autor;
+        this.isbn = isbn;
+        this.edicao = edicao;
+    }
+}
+
+class Emprestimo {
+    int indiceLivro;
+    String aluno;
+
+    Emprestimo(int indiceLivro, String aluno) {
+        this.indiceLivro = indiceLivro;
+        this.aluno = aluno;
+    }
+}
+
+public class biblioteca {
+    static ArrayList<Livro> livros = new ArrayList<>();
+    static ArrayList<Emprestimo> emprestimos = new ArrayList<>();
+
+    public static void cadastrarLivro(String titulo, String autor, String isbn, int edicao) {
+        if (titulo == null || titulo.trim().isEmpty() || autor == null || autor.trim().isEmpty() || isbn == null || isbn.trim().isEmpty() || edicao <= 0) {
+            System.out.println("Erro: Título, autor, ISBN e edição são obrigatórios. Edição deve ser um número positivo.");
+            return;
+        }
+
+        //Validação legal do ISBN será verificada segundo o Portal de Serviços CBL com o ISBN-13 e ISBN-10
+        if (!isISBNValido(isbn)) {
+            System.out.println("Erro: O ISBN \"" + isbn + "\" não é válido. Verifique o número e tente novamente.");
+            return;
+        }
+
+        livros.add(new Livro(titulo, autor, isbn, edicao));
+        System.out.println("Livro cadastrado com sucesso!");
+    }
+
+    public static boolean isISBNValido(String isbn) {
+        //Remove espaços e hífens para simplificar a validação do ISBN
+        String isbnLimpo = isbn.replaceAll("[\\s-]+", "");
+        int length = isbnLimpo.length();
+        
+        //Tamanho base do ISBN, se for 10, chama o metodo ISBN-10, se for 13 o ISBN-13
+        if (length == 10) {
+            return validarISBN10(isbnLimpo);
+        } else if (length == 13) {
+            return validarISBN13(isbnLimpo);
+        }
+
+        return false;
+    }
+
+    //Validação do ISBN-10
+    private static boolean validarISBN10(String isbn) {
+    	//Validar tamanho do ISBN
+        if (isbn.length() != 10) {
+            return false;
+        }
+        
+        //Vai procurar entre os 9 primeiros dígitos, multiplicando cada um por um peso (de 10 a 2)
+        int soma = 0;
+        for (int i = 0; i < 9; i++) {
+            char c = isbn.charAt(i);
+            if (!Character.isDigit(c)) {
+                return false;
+            }
+            
+            //O décimo dígito é o de controle, podendo ser um número de 0 a 9 ou a letra 'X'
+            soma += (10 - i) * (c - '0');
+        }
+        char ultimoChar = Character.toUpperCase(isbn.charAt(9));
+        if (Character.isDigit(ultimoChar)) {
+            soma += (ultimoChar - '0');
+        } else if (ultimoChar == 'X') {
+            soma += 10;
+        } else {
+            return false;
+        }
+        
+        //A soma total deve ser divisível por 11.
+        return soma % 11 == 0;
+    }
+
+    //Validação do ISBN-13
+    private static boolean validarISBN13(String isbn) {
+    	//Validar o tamanho
+        if (isbn.length() != 13) {
+            return false;
+        }
+        
+        //Percorre todos os 13 números e multiplica os números ímpares por 1 e os pares por 3
+        int soma = 0;
+        for (int i = 0; i < 13; i++) {
+            char c = isbn.charAt(i);
+            if (!Character.isDigit(c)) {
+                return false;
+            }
+            int digito = c - '0';
+            if (i % 2 == 0) {
+                soma += digito * 1;
+            } else {
+                soma += digito * 3;
+            }
+        }
+        
+        //A soma total deve ser divisível por 10
+        return soma % 10 == 0;
+    }
+
+    public static void listarLivros() {
+        System.out.println("Lista de livros disponíveis:");
+        for (int i = 0; i < livros.size(); i++) {
+            Livro livro = livros.get(i);
+            System.out.println(i + " - " + livro.titulo + " | Autor: " + livro.autor + " | ISBN: " + livro.isbn + " | Edição: " + livro.edicao);
+        }
+    }
+
+    public static void emprestarLivro(int indiceLivro, String aluno) {
+    	for (Emprestimo e : emprestimos) {
+            if (e.aluno.equals(aluno) && e.indiceLivro == indiceLivro) {
+                System.out.println("Erro: O aluno \"" + aluno + "\" já pegou o livro \"" + livros.get(indiceLivro).titulo + "\".");
+                return; // Impede que o empréstimo duplicado seja adicionado
+            }
+    	}
+    	 emprestimos.add(new Emprestimo(indiceLivro, aluno));
+         System.out.println("Livro \"" + livros.get(indiceLivro).titulo + "\" emprestado para " + aluno);
+    }
+
+    public static void listarEmprestimos() {
+        System.out.println("Empréstimos realizados:");
+        for (Emprestimo e : emprestimos) {
+            System.out.println("Aluno: " + e.aluno + " | Livro: " + livros.get(e.indiceLivro).titulo);
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        //Teste com ISBN-13 válido
+        cadastrarLivro("Dom Quixote", "Miguel de Cervantes", "978-85-7833-025-1", 1);
+        
+        //Teste com ISBN-10 válido
+        cadastrarLivro("O Pequeno Príncipe", "Antoine de Saint-Exupéry", "0-7475-3269-9", 2);
+
+        //Testes de validação
+        cadastrarLivro("Livro Inválido 1", "Autor Teste", "978-85-7833-025-2", 1); //ISBN-13 com dígito verificador errado
+        cadastrarLivro("Livro Inválido 2", "Autor Teste", "0-7475-3269-0", 1); //ISBN-10 com dígito verificador errado
+        cadastrarLivro("Livro Inválido 3", "Autor Teste", "978857833025", 1); //ISBN-13 com menos de 13 dígitos
+        cadastrarLivro("Livro Inválido 4", "Autor Teste", "987-85-7833-025-1", 1); //Não começa com 978 ou 979
+        cadastrarLivro("Livro Inválido 5", "Autor Teste", "12345", 1); //Tamanho inválido
+        
+        //Teste emprestimo repetido
+        emprestarLivro(0, "João");
+        listarEmprestimos();
+        emprestarLivro(0, "João");
+        listarEmprestimos();
+        listarLivros();
+        
+        emprestarLivro(1, "João");
+        listarEmprestimos();
+        
+        sc.close();
+    }
+}

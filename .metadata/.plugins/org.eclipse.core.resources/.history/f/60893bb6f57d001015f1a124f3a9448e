@@ -1,0 +1,78 @@
+package biblioteca_escolar;
+
+import java.util.ArrayList;
+import java.util.Scanner;
+
+class Livro {
+	String titulo;
+	String autor;
+	String isbn;
+	int edicao;
+
+	Livro(String titulo, String autor, String isbn, int edicao) {
+		this.titulo = titulo;
+		this.autor = autor;
+		this.isbn = isbn;
+		this.edicao = edicao;
+	}
+}
+
+class Emprestimo {
+	int indiceLivro;
+	String aluno;
+
+	Emprestimo(int indiceLivro, String aluno) {
+		this.indiceLivro = indiceLivro;
+		this.aluno = aluno;
+	}
+}
+
+public class biblioteca {
+	static ArrayList<Livro> livros = new ArrayList<>();
+	static ArrayList<Emprestimo> emprestimos = new ArrayList<>();
+
+	public static void cadastrarLivro(String titulo, String autor, String isbn, int edicao) {
+		if (titulo == null || titulo.trim().isEmpty() || autor == null || autor.trim().isEmpty() || isbn == null || isbn.trim().isEmpty() || edicao <= 0) {
+			System.out.println("Erro: Título, autor, ISBN e edição são obrigatórios. Edição deve ser um número positivo.");
+			return;
+		}
+
+		livros.add(new Livro(titulo, autor, isbn, edicao));
+		System.out.println("Livro cadastrado com sucesso!");
+	}
+
+	public static void listarLivros() {
+		System.out.println("Lista de livros disponíveis:");
+		for (int i = 0; i < livros.size(); i++) {
+			Livro livro = livros.get(i);
+			System.out.println(i + " - " + livro.titulo + " | Autor: " + livro.autor + " | ISBN: " + livro.isbn + " | Edição: " + livro.edicao);
+		}
+	}
+
+	public static void emprestarLivro(int indiceLivro, String aluno) {
+		emprestimos.add(new Emprestimo(indiceLivro, aluno));
+		System.out.println("Livro \"" + livros.get(indiceLivro).titulo + "\" emprestado para " + aluno);
+	}
+
+	public static void listarEmprestimos() {
+		System.out.println("Empréstimos realizados:");
+		for (Emprestimo e : emprestimos) {
+			System.out.println("Aluno: " + e.aluno + " | Livro: " + livros.get(e.indiceLivro).titulo);
+		}
+	}
+
+	public static void main(String[] args) {
+		Scanner sc = new Scanner(System.in);
+		cadastrarLivro("Dom Quixote", "Miguel de Cervantes", "978-85-7833-025-1", 1);
+		cadastrarLivro("O Pequeno Príncipe", "Antoine de Saint-Exupéry", "978-85-950-8456-7", 2);
+		cadastrarLivro("", "Autor Teste", "123", 1);
+		cadastrarLivro("Livro Teste", null, "456", 2);
+		cadastrarLivro("Livro Teste", "Autor Teste", "", 3);
+		cadastrarLivro("Livro Teste", "Autor Teste", "789", 0);
+
+		listarLivros();
+		emprestarLivro(0, "João");
+		listarEmprestimos();
+		sc.close();
+	}
+}
