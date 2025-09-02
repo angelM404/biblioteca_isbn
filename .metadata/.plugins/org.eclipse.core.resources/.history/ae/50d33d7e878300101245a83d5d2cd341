@@ -1,0 +1,413 @@
+package biblioteca_escolar;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Scanner;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+// Nova classe para credenciais
+class Credencial {
+    String nomeUsuario; // pode ser o RA ou nome de usuário
+    String senha;
+
+    Credencial(String nomeUsuario, String senha) {
+        this.nomeUsuario = nomeUsuario;
+        this.senha = senha;
+    }
+}
+
+class Livro {
+    String titulo;
+    String autor;
+    String isbn;
+    String edicao;
+
+    Livro(String titulo, String autor, String isbn, String edicao) {
+        this.titulo = titulo;
+        this.autor = autor;
+        this.isbn = isbn;
+        this.edicao = edicao;
+    }
+}
+
+class Usuario {
+    String nome;
+    String tipo;
+    Credencial credencial;
+    
+    Usuario(String nome, String tipo, String login, String senha) {
+        this.nome = nome;
+        this.tipo = tipo;
+        this.credencial = new Credencial(login, senha);
+    }
+}
+
+class Emprestimo {
+    int indiceLivro;
+    Usuario usuario;
+    LocalDate dataEmprestimo;
+    LocalDate dataDevolucaoPrevista;
+
+    Emprestimo(int indiceLivro, Usuario usuario, LocalDate dataEmprestimo, LocalDate dataDevolucaoPrevista) {
+        this.indiceLivro = indiceLivro;
+        this.usuario = usuario;
+        this.dataEmprestimo = dataEmprestimo;
+        this.dataDevolucaoPrevista = dataDevolucaoPrevista;
+    }
+}
+
+public class biblioteca {
+    static ArrayList<Livro> livros = new ArrayList<>();
+    static ArrayList<Usuario> usuarios = new ArrayList<>();
+    static ArrayList<Emprestimo> emprestimos = new ArrayList<>();
+    
+    static GerenciadorDeLivros gerenciadorDeLivros = new GerenciadorDeLivros(livros);
+    
+    static final double MULTA_DIARIA = 2.00;
+    
+    // Variável para rastrear o usuário logado
+    static Usuario usuarioLogado = null;
+
+    public static void cadastrarUsuario(String nome, String tipo, String login, String senha) {
+        usuarios.add(new Usuario(nome, tipo, login, senha));
+        System.out.println("Usuário " + nome + " (" + tipo + ") cadastrado com sucesso!");
+    }
+
+    public static void emprestarLivro(int indiceLivro) {
+        if (usuarioLogado == null) {
+            System.out.println("Erro: Você precisa estar logado para emprestar um livro.");
+            return;
+        }
+
+        if (indiceLivro < 0 || indiceLivro >= livros.size()) {
+             System.out.println("Erro: Índice de livro inválido.");
+             return;
+        }
+
+        for (Emprestimo e : emprestimos) {
+            if (e.indiceLivro == indiceLivro && e.usuario.nome.equals(usuarioLogado.nome)) {
+                System.out.println("Erro: O usuário " + usuarioLogado.nome + " já possui um empréstimo ativo deste livro.");
+                return;
+            }
+        }
+
+        LocalDate dataEmprestimo = LocalDate.now();
+        LocalDate dataDevolucaoPrevista;
+        
+        if (usuarioLogado.tipo.equals("professor")) {
+            dataDevolucaoPrevista = dataEmprestimo.plusDays(15);
+        } else {
+            dataDevolucaoPrevista = dataEmprestimo.plusDays(7);
+        }
+
+        emprestimos.add(new Emprestimo(indiceLivro, usuarioLogado, dataEmprestimo, dataDevolucaoPrevista));
+        System.out.println("Livro \"" + livros.get(indiceLivro).titulo + "\" emprestado para " + usuarioLogado.nome + ".");
+        System.out.println("Data de devolução prevista: " + dataDevolucaoPrevista);
+    }
+    
+    public static double calcularMulta(Emprestimo emprestimo) {
+        LocalDate hoje = LocalDate.now();
+        
+        if (hoje.isAfter(emprestimo.dataDevolucaoPrevista)) {
+            long diasAtraso = ChronoUnit.DAYS.between(emprestimo.dataDevolucaoPrevista, hoje);
+            return diasAtraso * MULTA_DIARIA;
+        }
+        
+        return 0.0;
+    }
+    
+    // Método para devolver o livro
+    public static void devolverLivro(int indiceEmprestimo) {
+        if (usuarioLogado == null) {
+            System.out.println("Erro: Você precisa estar logado para devolver um livro.");
+            return;
+        }
+
+        if (indiceEmprestimo < 0 || indiceEmprestimo >= emprestimos.size()) {
+            System.out.println("Erro: Índice de empréstimo inválido.");
+            return;
+        }
+        
+        Emprestimo emprestimo = emprestimos.get(indiceEmprestimo);
+        
+        // Verificação se o usuário logado é o mesmo que fez o empréstimo
+        if (!emprestimo.usuario.credencial.nomeUsuario.equals(usuarioLogado.credencial.nomeUsuario)) {
+            System.out.println("Erro: Você só pode devolver livros que você mesmo emprestou.");
+            return;
+        }
+
+        double multa = calcularMulta(emprestimo);
+        if (multa > 0) {
+            System.out.printf("Multa de R$ %.2f a ser paga pela devolução em atraso.\n", multa);
+        }
+        
+        System.out.println("Livro \"" + livros.get(emprestimo.indiceLivro).titulo + "\" devolvido com sucesso por " + emprestimo.usuario.nome + ".");
+        emprestimos.remove(indiceEmprestimo);
+    }
+
+
+    public static void listarEmprestimos() {
+        System.out.println("\n--- Empréstimos realizados ---");
+        if (emprestimos.isEmpty()) {
+            System.out.println("Nenhum empréstimo realizado.");
+            return;
+        }
+        for (Emprestimo e : emprestimos) {
+            double multa = calcularMulta(e);
+            
+            System.out.print("Livro: " + livros.get(e.indiceLivro).titulo +
+                             " | Usuário: " + e.usuario.nome + " (" + e.usuario.tipo + ")" +
+                             " | Devolução Prevista: " + e.dataDevolucaoPrevista);
+            
+            if (multa > 0) {
+                System.out.printf(" | MULTA: R$ %.2f (%.0f dia(s) de atraso)\n", multa, multa / MULTA_DIARIA);
+            } else {
+                System.out.println(" | Status: Dentro do prazo");
+            }
+        }
+    }
+
+    public static void relatorioLivrosMaisEmprestados() {
+        System.out.println("\n--- Relatório de Livros Mais Emprestados (Mês Atual) ---");
+        
+        if (emprestimos.isEmpty()) {
+            System.out.println("Nenhum empréstimo registrado neste mês.");
+            return;
+        }
+
+        LocalDate hoje = LocalDate.now();
+        int mesAtual = hoje.getMonthValue();
+        int anoAtual = hoje.getYear();
+
+        Map<Integer, Integer> contagemEmprestimos = new HashMap<>();
+
+        for (Emprestimo e : emprestimos) {
+            if (e.dataEmprestimo.getMonthValue() == mesAtual && e.dataEmprestimo.getYear() == anoAtual) {
+                int indiceLivro = e.indiceLivro;
+                contagemEmprestimos.put(indiceLivro, contagemEmprestimos.getOrDefault(indiceLivro, 0) + 1);
+            }
+        }
+        
+        if (contagemEmprestimos.isEmpty()) {
+             System.out.println("Nenhum empréstimo registrado neste mês.");
+             return;
+        }
+
+        ArrayList<Map.Entry<Integer, Integer>> listaOrdenada = new ArrayList<>(contagemEmprestimos.entrySet());
+        
+        Collections.sort(listaOrdenada, new Comparator<Map.Entry<Integer, Integer>>() {
+            @Override
+            public int compare(Map.Entry<Integer, Integer> e1, Map.Entry<Integer, Integer> e2) {
+                return e2.getValue().compareTo(e1.getValue());
+            }
+        });
+        
+        int rank = 1;
+        for (Map.Entry<Integer, Integer> entry : listaOrdenada) {
+            Livro livro = livros.get(entry.getKey());
+            System.out.println(rank + ". " + livro.titulo + " | Empréstimos: " + entry.getValue());
+            rank++;
+        }
+    }
+
+    public static void menuCadastrarLivro(Scanner sc) {
+        if (usuarioLogado == null || !usuarioLogado.tipo.equals("professor")) {
+            System.out.println("Erro: Apenas professores podem cadastrar livros.");
+            return;
+        }
+
+        System.out.println("\n--- Cadastro de Novo Livro ---");
+        System.out.print("Título: ");
+        String titulo = sc.nextLine();
+        System.out.print("Autor: ");
+        String autor = sc.nextLine();
+        
+        String isbn;
+        do {
+            System.out.print("ISBN (10 ou 13 dígitos): ");
+            isbn = sc.nextLine();
+            
+            if (!gerenciadorDeLivros.isValidISBN(isbn)) {
+                System.out.println("Erro: O ISBN informado não é válido. Tente novamente.");
+            }
+        } while (!gerenciadorDeLivros.isValidISBN(isbn));
+        
+        System.out.print("Edição: ");
+        String edicao = sc.nextLine();
+        
+        gerenciadorDeLivros.cadastrarLivro(titulo, autor, isbn, edicao);
+    }
+    
+    // Novo método para logar alunos
+    public static void logarAluno(Scanner sc) {
+        System.out.println("\n--- Login de Aluno ---");
+        System.out.print("RA: ");
+        String ra = sc.nextLine();
+        System.out.print("Senha: ");
+        String senha = sc.nextLine();
+
+        for (Usuario u : usuarios) {
+            if (u.tipo.equals("aluno") && u.credencial.nomeUsuario.equals(ra) && u.credencial.senha.equals(senha)) {
+                usuarioLogado = u;
+                System.out.println("Login de aluno realizado com sucesso!");
+                return;
+            }
+        }
+        System.out.println("Erro: RA ou senha inválidos.");
+    }
+    
+    // Novo método para logar professores
+    public static void logarProfessor(Scanner sc) {
+        System.out.println("\n--- Login de Professor ---");
+        System.out.print("Nome de usuário: ");
+        String nomeUsuario = sc.nextLine();
+        System.out.print("Senha: ");
+        String senha = sc.nextLine();
+
+        for (Usuario u : usuarios) {
+            if (u.tipo.equals("professor") && u.credencial.nomeUsuario.equals(nomeUsuario) && u.credencial.senha.equals(senha)) {
+                usuarioLogado = u;
+                System.out.println("Login de professor realizado com sucesso!");
+                return;
+            }
+        }
+        System.out.println("Erro: Nome de usuário ou senha inválidos.");
+    }
+
+    // Método para logout
+    public static void logout() {
+        if (usuarioLogado != null) {
+            System.out.println("Logout de " + usuarioLogado.nome + " realizado com sucesso.");
+            usuarioLogado = null;
+        } else {
+            System.out.println("Nenhum usuário logado.");
+        }
+    }
+    
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int opcao;
+
+        // Cadastro de usuários com RA/login e senha
+        cadastrarUsuario("João", "aluno", "123456", "senha123");
+        cadastrarUsuario("Maria", "professor", "profmaria", "senha456");
+        
+        gerenciadorDeLivros.cadastrarLivro("A Arte da Guerra", "Sun Tzu", "978-8573262961", "1ª Edição");
+        gerenciadorDeLivros.cadastrarLivro("1984", "George Orwell", "978-8535914849", "Edição Especial");
+        
+        // Empréstimos pré-existentes para teste
+        // Primeiro, precisamos encontrar os usuários pelos seus logins
+        Usuario joao = null;
+        Usuario maria = null;
+        for (Usuario u : usuarios) {
+            if (u.credencial.nomeUsuario.equals("123456")) {
+                joao = u;
+            } else if (u.credencial.nomeUsuario.equals("profmaria")) {
+                maria = u;
+            }
+        }
+
+        // Simula os empréstimos iniciais
+        emprestimos.add(new Emprestimo(0, joao, LocalDate.now(), LocalDate.now().plusDays(7)));
+        emprestimos.add(new Emprestimo(0, maria, LocalDate.now(), LocalDate.now().plusDays(15)));
+        emprestimos.add(new Emprestimo(1, joao, LocalDate.now(), LocalDate.now().plusDays(7)));
+
+        do {
+            System.out.println("\n===== Menu da Biblioteca =====");
+            if (usuarioLogado != null) {
+                System.out.println("Usuário logado: " + usuarioLogado.nome + " (" + usuarioLogado.tipo + ")");
+            } else {
+                System.out.println("Nenhum usuário logado.");
+            }
+            System.out.println("1. Login");
+            System.out.println("2. Logout");
+            System.out.println("3. Cadastrar Livro");
+            System.out.println("4. Listar Livros");
+            System.out.println("5. Emprestar Livro");
+            System.out.println("6. Devolver Livro");
+            System.out.println("7. Listar Empréstimos");
+            System.out.println("8. Gerar Relatório de Livros Mais Emprestados");
+            System.out.println("9. Sair");
+            System.out.print("Escolha uma opção: ");
+            
+            try {
+                opcao = Integer.parseInt(sc.nextLine());
+            } catch (NumberFormatException e) {
+                opcao = -1;
+            }
+
+            switch (opcao) {
+                case 1:
+                    System.out.println("1. Login como Aluno");
+                    System.out.println("2. Login como Professor");
+                    System.out.print("Escolha o tipo de login: ");
+                    try {
+                        int tipoLogin = Integer.parseInt(sc.nextLine());
+                        if (tipoLogin == 1) {
+                            logarAluno(sc);
+                        } else if (tipoLogin == 2) {
+                            logarProfessor(sc);
+                        } else {
+                            System.out.println("Opção de login inválida.");
+                        }
+                    } catch (NumberFormatException e) {
+                        System.out.println("Opção de login inválida.");
+                    }
+                    break;
+                case 2:
+                    logout();
+                    break;
+                case 3:
+                    menuCadastrarLivro(sc);
+                    break;
+                case 4:
+                    gerenciadorDeLivros.listarLivros();
+                    break;
+                case 5:
+                    if (usuarioLogado == null) {
+                        System.out.println("Erro: Você precisa estar logado para emprestar um livro.");
+                        break;
+                    }
+                    System.out.print("Digite o índice do livro a ser emprestado: ");
+                    try {
+                        int indiceLivro = Integer.parseInt(sc.nextLine());
+                        emprestarLivro(indiceLivro);
+                    } catch (NumberFormatException e) {
+                        System.out.println("Erro: Entrada inválida. Verifique o índice do livro.");
+                    }
+                    break;
+                case 6:
+                     if (usuarioLogado == null) {
+                        System.out.println("Erro: Você precisa estar logado para devolver um livro.");
+                        break;
+                    }
+                    listarEmprestimos();
+                    System.out.print("Digite o índice do empréstimo a ser devolvido: ");
+                     try {
+                        int indiceEmprestimo = Integer.parseInt(sc.nextLine());
+                        devolverLivro(indiceEmprestimo);
+                    } catch (NumberFormatException | IndexOutOfBoundsException e) {
+                        System.out.println("Erro: Entrada inválida. Verifique o índice do empréstimo.");
+                    }
+                    break;
+                case 7:
+                    listarEmprestimos();
+                    break;
+                case 8:
+                    relatorioLivrosMaisEmprestados();
+                    break;
+                case 9:
+                    System.out.println("Encerrando o sistema...");
+                    break;
+                default:
+                    System.out.println("Opção inválida. Tente novamente.");
+            }
+        } while (opcao != 9);
+
+        sc.close();
+    }
+}
